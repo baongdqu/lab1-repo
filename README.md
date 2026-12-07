@@ -1,1 +1,1 @@
-# NT548 Lab 1 – Terraform & CloudFormation (region: ap-southeast-2)
+# Practice_Lab 1 – Terraform & CloudFormation (region: ap-southeast-2)
