@@ -6,3 +6,24 @@ module "vpc" {
   public_subnet_cidr  = var.public_subnet_cidr
   private_subnet_cidr = var.private_subnet_cidr
 }
+
+module "nat" {
+  source = "./modules/nat"
+
+  name             = var.name
+  public_subnet_id = module.vpc.public_subnet_id
+
+  # NAT can IGW da gan vao VPC truoc
+  depends_on = [module.vpc]
+}
+
+module "route_tables" {
+  source = "./modules/route_tables"
+
+  name              = var.name
+  vpc_id            = module.vpc.vpc_id
+  igw_id            = module.vpc.igw_id
+  nat_gateway_id    = module.nat.nat_gateway_id
+  public_subnet_id  = module.vpc.public_subnet_id
+  private_subnet_id = module.vpc.private_subnet_id
+}
