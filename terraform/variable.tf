@@ -28,3 +28,18 @@ variable "private_subnet_cidr" {
   type        = string
   default     = "10.0.2.0/24"
 }
+
+variable "my_ip_cidr" {
+  description = "IP cua ban duoc phep SSH, dang x.x.x.x/32"
+  type        = string
+}
+
+variable "key_name" {
+  description = "Ten key pair tren AWS"
+  type        = string
+}
+
+variable "instance_type" {
+  type    = string
+  default = "t3.micro"
+}

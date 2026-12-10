@@ -35,3 +35,29 @@ output "public_route_table_id" {
 output "private_route_table_id" {
   value = module.route_tables.private_route_table_id
 }
+
+# ── Security Groups ──
+output "public_sg_id" {
+  value = module.security_groups.public_sg_id
+}
+
+output "private_sg_id" {
+  value = module.security_groups.private_sg_id
+}
+
+# ── EC2 ──
+output "public_instance_public_ip" {
+  value = module.ec2.public_instance_public_ip
+}
+
+output "private_instance_private_ip" {
+  value = module.ec2.private_instance_private_ip
+}
+
+output "ssh_public" {
+  value = "ssh -i ~/.ssh/lab1-key ec2-user@${module.ec2.public_instance_public_ip}"
+}
+
+output "ssh_private_via_bastion" {
+  value = "ssh -J ec2-user@${module.ec2.public_instance_public_ip} ec2-user@${module.ec2.private_instance_private_ip}"
+}
