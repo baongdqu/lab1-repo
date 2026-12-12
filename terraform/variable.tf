@@ -30,8 +30,8 @@ variable "private_subnet_cidr" {
 }
 
 variable "my_ip_cidr" {
-  description = "IP cua ban duoc phep SSH, dang x.x.x.x/32"
-  type        = string
+  description = "Danh sach IP duoc phep SSH vao bastion"
+  type        = list(string)
 }
 
 variable "key_name" {

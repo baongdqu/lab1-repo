@@ -1,0 +1,88 @@
+AWSTemplateFormatVersion: '2010-09-09'
+Description: NT548 Lab1 - Stack cha, ghep 5 nested stack
+
+Parameters:
+  Name:
+    Type: String
+    Default: lab1-cfn
+  MyIpCidrs:
+    Type: CommaDelimitedList
+    Description: 2 IP duoc SSH vao bastion, vd 1.2.3.4/32,5.6.7.8/32
+  KeyName:
+    Type: String
+    Default: lab1-key
+  InstanceType:
+    Type: String
+    Default: t3.micro
+
+Resources:
+  VpcStack:
+    Type: AWS::CloudFormation::Stack
+    Properties:
+      TemplateURL: nested/vpc.yaml
+      Parameters:
+        Name: !Ref Name
+
+  NatStack:
+    Type: AWS::CloudFormation::Stack
+    Properties:
+      TemplateURL: nested/nat.yaml
+      Parameters:
+        Name: !Ref Name
+        PublicSubnetId: !GetAtt VpcStack.Outputs.PublicSubnetId
+
+  RouteTablesStack:
+    Type: AWS::CloudFormation::Stack
+    Properties:
+      TemplateURL: nested/route-tables.yaml
+      Parameters:
+        Name: !Ref Name
+        VpcId: !GetAtt VpcStack.Outputs.VpcId
+        InternetGatewayId: !GetAtt VpcStack.Outputs.InternetGatewayId
+        NatGatewayId: !GetAtt NatStack.Outputs.NatGatewayId
+        PublicSubnetId: !GetAtt VpcStack.Outputs.PublicSubnetId
+        PrivateSubnetId: !GetAtt VpcStack.Outputs.PrivateSubnetId
+
+  SecurityGroupsStack:
+    Type: AWS::CloudFormation::Stack
+    Properties:
+      TemplateURL: nested/security-groups.yaml
+      Parameters:
+        Name: !Ref Name
+        VpcId: !GetAtt VpcStack.Outputs.VpcId
+        MyIpCidrs: !Join [',', !Ref MyIpCidrs]
+
+  Ec2Stack:
+    Type: AWS::CloudFormation::Stack
+    DependsOn: RouteTablesStack
+    Properties:
+      TemplateURL: nested/ec2.yaml
+      Parameters:
+        Name: !Ref Name
+        KeyName: !Ref KeyName
+        InstanceType: !Ref InstanceType
+        PublicSubnetId: !GetAtt VpcStack.Outputs.PublicSubnetId
+        PrivateSubnetId: !GetAtt VpcStack.Outputs.PrivateSubnetId
+        PublicSecurityGroupId: !GetAtt SecurityGroupsStack.Outputs.PublicSecurityGroupId
+        PrivateSecurityGroupId: !GetAtt SecurityGroupsStack.Outputs.PrivateSecurityGroupId
+
+Outputs:
+  VpcId:
+    Value: !GetAtt VpcStack.Outputs.VpcId
+  DefaultSecurityGroupId:
+    Value: !GetAtt VpcStack.Outputs.DefaultSecurityGroupId
+  NatPublicIp:
+    Value: !GetAtt NatStack.Outputs.NatPublicIp
+  PublicInstancePublicIp:
+    Value: !GetAtt Ec2Stack.Outputs.PublicInstancePublicIp
+  PrivateInstancePrivateIp:
+    Value: !GetAtt Ec2Stack.Outputs.PrivateInstancePrivateIp
+  SshBastion:
+    Value: !Sub
+      - 'ssh -A ec2-user@${Ip}'
+      - Ip: !GetAtt Ec2Stack.Outputs.PublicInstancePublicIp
+  SshPrivateViaBastion:
+    Value: !Sub
+      - 'ssh -J ec2-user@${Pub} ec2-user@${Priv}'
+      - Pub: !GetAtt Ec2Stack.Outputs.PublicInstancePublicIp
+        Priv: !GetAtt Ec2Stack.Outputs.PrivateInstancePrivateIp
