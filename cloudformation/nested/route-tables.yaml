@@ -1,0 +1,83 @@
+AWSTemplateFormatVersion: '2010-09-09'
+Description: NT548 Lab1 - Route table public (-> IGW) va private (-> NAT)
+
+# Parameters:
+#   - Name: tien to dat ten (file nao cung co)
+#   - VpcId, PublicSubnetId, PrivateSubnetId: truyen tu main, CO kiem tra ton tai
+#   - InternetGatewayId, NatGatewayId: truyen tu main, kieu String (AWS khong co kieu kiem tra)
+#
+# Resources (6 cai = 3 public + 3 private):
+#   PUBLIC
+#   1. PublicRouteTable: tao BANG chi duong trong VPC (luc dau chi co 10.0.0.0/16 -> local)
+#   2. PublicDefaultRoute: them dong 0.0.0.0/0 (moi dia chi con lai) -> IGW
+#   3. PublicSubnetAssociation: gan bang nay vao public subnet
+#   PRIVATE (giong het, chi khac dich den)
+#   4. PrivateRouteTable
+#   5. PrivateDefaultRoute: 0.0.0.0/0 -> NAT (khong phai IGW)
+#   6. PrivateSubnetAssociation: gan vao private subnet
+#   Khong gan bang -> subnet dung Main route table (chi co local) -> khong ra Internet
+#
+# Outputs: ID 2 route table (de kiem tra / chup bao cao)
+Parameters:
+  Name:
+    Type: String
+    Default: lab1-cfn
+  VpcId:
+    Type: AWS::EC2::VPC::Id
+  InternetGatewayId:
+    Type: String
+  NatGatewayId:
+    Type: String
+  PublicSubnetId:
+    Type: AWS::EC2::Subnet::Id
+  PrivateSubnetId:
+    Type: AWS::EC2::Subnet::Id
+
+Resources:
+  PublicRouteTable:
+    Type: AWS::EC2::RouteTable
+    Properties:
+      VpcId: !Ref VpcId
+      Tags:
+        - Key: Name
+          Value: !Sub '${Name}-public-rt'
+
+  PublicDefaultRoute:
+    Type: AWS::EC2::Route
+    Properties:
+      RouteTableId: !Ref PublicRouteTable
+      DestinationCidrBlock: 0.0.0.0/0
+      GatewayId: !Ref InternetGatewayId
+
+  PublicSubnetAssociation:
+    Type: AWS::EC2::SubnetRouteTableAssociation
+    Properties:
+      SubnetId: !Ref PublicSubnetId
+      RouteTableId: !Ref PublicRouteTable
+
+  PrivateRouteTable:
+    Type: AWS::EC2::RouteTable
+    Properties:
+      VpcId: !Ref VpcId
+      Tags:
+        - Key: Name
+          Value: !Sub '${Name}-private-rt'
+
+  PrivateDefaultRoute:
+    Type: AWS::EC2::Route
+    Properties:
+      RouteTableId: !Ref PrivateRouteTable
+      DestinationCidrBlock: 0.0.0.0/0
+      NatGatewayId: !Ref NatGatewayId
+
+  PrivateSubnetAssociation:
+    Type: AWS::EC2::SubnetRouteTableAssociation
+    Properties:
+      SubnetId: !Ref PrivateSubnetId
+      RouteTableId: !Ref PrivateRouteTable
+
+Outputs:
+  PublicRouteTableId:
+    Value: !Ref PublicRouteTable
+  PrivateRouteTableId:
+    Value: !Ref PrivateRouteTable

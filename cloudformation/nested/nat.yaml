@@ -1,0 +1,46 @@
+AWSTemplateFormatVersion: '2010-09-09'
+Description: Lab1 Practice - Elastic IP + NAT Gateway (dat trong public subnet)
+
+# Parameters (giong variable Terraform):
+#   - Name: tien to dat ten, co default lab1-cfn
+#   - PublicSubnetId: BAT BUOC truyen vao tu stack cha, AWS kiem tra subnet co ton tai
+#
+# Resources:
+#   1. NatEIP: IP public co dinh, la "mat tien" cua NAT ra Internet.
+#      Domain: vpc = EIP dung trong VPC (gia tri co dinh)
+#   2. NatGateway: lay AllocationId cua EIP (!GetAtt), dat trong PUBLIC subnet
+#      de di ra IGW. CFN tu tao EIP truoc vi NatGateway tham chieu toi no.
+#
+# Outputs:
+#   - NatGatewayId: !Ref NatGateway -> nat-xxxx 
+#   - NatPublicIp:  !Ref NatEIP     -> dia chi IP 
+Parameters:
+  Name:
+    Type: String
+    Default: lab1-cfn
+  PublicSubnetId:
+    Type: AWS::EC2::Subnet::Id
+
+Resources:
+  NatEIP:
+    Type: AWS::EC2::EIP
+    Properties:
+      Domain: vpc
+      Tags:
+        - Key: Name
+          Value: !Sub '${Name}-nat-eip'
+
+  NatGateway:
+    Type: AWS::EC2::NatGateway
+    Properties:
+      AllocationId: !GetAtt NatEIP.AllocationId
+      SubnetId: !Ref PublicSubnetId
+      Tags:
+        - Key: Name
+          Value: !Sub '${Name}-nat'
+
+Outputs:
+  NatGatewayId:
+    Value: !Ref NatGateway
+  NatPublicIp:
+    Value: !Ref NatEIP

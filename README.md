@@ -1,7 +1,1 @@
-# Lab 1 - NT548
-
-Thuc hanh lab 1 (ca bao cao va slide).
-
-- Owner: Cao Van Tai (@gooderday1805) - MSSV 22521269
-- Deadline: cuoi thang 11
-
+# Practice_Lab 1 – Terraform & CloudFormation (region: ap-southeast-2)

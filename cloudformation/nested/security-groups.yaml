@@ -1,0 +1,64 @@
+AWSTemplateFormatVersion: '2010-09-09'
+Description: NT548 Lab1 - Public SG (SSH tu IP cua toi) va Private SG (SSH tu Public SG)
+
+Parameters:
+  Name:
+    Type: String
+    Default: lab1-cfn
+  VpcId:
+    Type: AWS::EC2::VPC::Id
+  MyIpCidrs:
+    Type: CommaDelimitedList
+    Description: Dung 2 IP dang x.x.x.x/32, cach nhau dau phay
+
+Resources:
+  PublicSG:
+    Type: AWS::EC2::SecurityGroup
+    Properties:
+      GroupName: !Sub '${Name}-public-sg'
+      GroupDescription: SSH chi tu IP cua nguoi dung
+      VpcId: !Ref VpcId
+      SecurityGroupIngress:
+        - Description: SSH from my IP 1
+          IpProtocol: tcp
+          FromPort: 22
+          ToPort: 22
+          CidrIp: !Select [0, !Ref MyIpCidrs]
+        - Description: SSH from my IP 2
+          IpProtocol: tcp
+          FromPort: 22
+          ToPort: 22
+          CidrIp: !Select [1, !Ref MyIpCidrs]
+      SecurityGroupEgress:
+        - Description: Allow all outbound
+          IpProtocol: '-1'
+          CidrIp: 0.0.0.0/0
+      Tags:
+        - Key: Name
+          Value: !Sub '${Name}-public-sg'
+
+  PrivateSG:
+    Type: AWS::EC2::SecurityGroup
+    Properties:
+      GroupName: !Sub '${Name}-private-sg'
+      GroupDescription: SSH chi tu public instance
+      VpcId: !Ref VpcId
+      SecurityGroupIngress:
+        - Description: SSH from public SG only
+          IpProtocol: tcp
+          FromPort: 22
+          ToPort: 22
+          SourceSecurityGroupId: !Ref PublicSG
+      SecurityGroupEgress:
+        - Description: Allow all outbound via NAT
+          IpProtocol: '-1'
+          CidrIp: 0.0.0.0/0
+      Tags:
+        - Key: Name
+          Value: !Sub '${Name}-private-sg'
+
+Outputs:
+  PublicSecurityGroupId:
+    Value: !Ref PublicSG
+  PrivateSecurityGroupId:
+    Value: !Ref PrivateSG

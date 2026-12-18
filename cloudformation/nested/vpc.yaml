@@ -1,0 +1,86 @@
+AWSTemplateFormatVersion: '2010-09-09'
+Description: NT548 Lab1 - VPC, public/private subnet, Internet Gateway
+
+# Parameters: ten + 3 dai IP (VPC /16 la manh dat lon, 2 subnet /24 cat ra ben trong)
+#
+# Resources (5 cai):
+#   1. VPC: CIDR tu VpcCidr, bat DNS de may trong VPC co ten mien noi bo
+#   2. PublicSubnet: nam trong VPC (!Ref VPC), AZ dau tien cua region,
+#      MapPublicIpOnLaunch = EC2 tao o day tu co IP public
+#   3. PrivateSubnet: nam trong VPC, KHONG tu co IP public
+#   4. InternetGateway: tao cong ra Internet (chua gan vao dau)
+#   5. IGWAttachment: gan IGW vao VPC
+#   Luu y: subnet "public" that su la nho route 0.0.0.0/0 -> IGW (o route-tables.yaml)
+#
+# Outputs: ID cua VPC, 2 subnet, IGW + ID cua Default SG
+#   (CFN chi doc duoc ID Default SG, khong quan ly rule nhu Terraform)
+Parameters:
+  Name:
+    Type: String
+    Default: lab1-cfn
+  VpcCidr:
+    Type: String
+    Default: 10.0.0.0/16
+  PublicSubnetCidr:
+    Type: String
+    Default: 10.0.1.0/24
+  PrivateSubnetCidr:
+    Type: String
+    Default: 10.0.2.0/24
+
+Resources:
+  VPC:
+    Type: AWS::EC2::VPC
+    Properties:
+      CidrBlock: !Ref VpcCidr
+      EnableDnsSupport: true
+      EnableDnsHostnames: true
+      Tags:
+        - Key: Name
+          Value: !Sub '${Name}-vpc'
+
+  PublicSubnet:
+    Type: AWS::EC2::Subnet
+    Properties:
+      VpcId: !Ref VPC
+      CidrBlock: !Ref PublicSubnetCidr
+      AvailabilityZone: !Select [0, !GetAZs '']
+      MapPublicIpOnLaunch: true
+      Tags:
+        - Key: Name
+          Value: !Sub '${Name}-public-subnet'
+
+  PrivateSubnet:
+    Type: AWS::EC2::Subnet
+    Properties:
+      VpcId: !Ref VPC
+      CidrBlock: !Ref PrivateSubnetCidr
+      AvailabilityZone: !Select [0, !GetAZs '']
+      Tags:
+        - Key: Name
+          Value: !Sub '${Name}-private-subnet'
+
+  InternetGateway:
+    Type: AWS::EC2::InternetGateway
+    Properties:
+      Tags:
+        - Key: Name
+          Value: !Sub '${Name}-igw'
+
+  IGWAttachment:
+    Type: AWS::EC2::VPCGatewayAttachment
+    Properties:
+      VpcId: !Ref VPC
+      InternetGatewayId: !Ref InternetGateway
+
+Outputs:
+  VpcId:
+    Value: !Ref VPC
+  PublicSubnetId:
+    Value: !Ref PublicSubnet
+  PrivateSubnetId:
+    Value: !Ref PrivateSubnet
+  InternetGatewayId:
+    Value: !Ref InternetGateway
+  DefaultSecurityGroupId:
+    Value: !GetAtt VPC.DefaultSecurityGroup
