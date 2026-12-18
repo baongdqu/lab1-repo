@@ -1,0 +1,62 @@
+# One-way sync: gooderday1805/devops_practice_lab01 -> this repository.
+# The job only reads from upstream and merges into target main.
+# Scheduled runs may be delayed by GitHub; workflow_dispatch triggers it immediately.
+name: Sync upstream (one-way)
+
+on:
+  schedule:
+    - cron: "*/15 * * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: sync-upstream-main
+  cancel-in-progress: false
+
+env:
+  UPSTREAM_REPO: gooderday1805/devops_practice_lab01
+  UPSTREAM_BRANCH: main
+
+jobs:
+  sync:
+    name: Merge upstream main into target main
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Checkout target main with full history
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: main
+          fetch-depth: 0
+          persist-credentials: true
+
+      - name: Fetch upstream and merge if it advanced
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+
+          git remote add upstream "https://github.com/${UPSTREAM_REPO}.git"
+          git fetch --no-tags upstream "${UPSTREAM_BRANCH}"
+
+          UPSTREAM_SHA="$(git rev-parse FETCH_HEAD)"
+          echo "Upstream: ${UPSTREAM_REPO}@${UPSTREAM_BRANCH} (${UPSTREAM_SHA})"
+          echo "Target:   $(git rev-parse HEAD)"
+
+          if git merge-base --is-ancestor "${UPSTREAM_SHA}" HEAD; then
+            echo "Already up to date; nothing to sync."
+            exit 0
+          fi
+
+          if ! git merge --no-edit -m "chore: sync upstream ${UPSTREAM_REPO}@${UPSTREAM_SHA:0:7}" "${UPSTREAM_SHA}"; then
+            git merge --abort || true
+            echo "::error::Upstream merge has conflicts. ${UPSTREAM_BRANCH} was not pushed; resolve manually."
+            exit 1
+          fi
+
+          git push origin "HEAD:${UPSTREAM_BRANCH}"
